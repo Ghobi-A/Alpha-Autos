@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import Words from "./Words";
 
 const JOBS = [
+  { src: "bmw-m5-damage", w: 800, h: 600, tag: "Damage in", title: "BMW M5", note: "Rear quarter and bumper impact" },
+  { src: "mercedes-front-damage", w: 430, h: 330, tag: "Damage in", title: "Mercedes A-Class", note: "Front bumper and wing damage" },
+  { src: "audi-tt-damage", w: 680, h: 510, tag: "Damage in", title: "Audi TT", note: "Side impact across both doors and the sill" },
   { src: "mercedes-wheel-damage", w: 382, h: 510, tag: "Damage in", title: "Mercedes A-Class", note: "Kerb strike to the wheel and sill" },
   { src: "mercedes-finished", w: 382, h: 510, tag: "Finished", title: "Mercedes A-Class", note: "Repaired, refinished and returned" },
   { src: "mercedes-rear-finished", w: 382, h: 510, tag: "Finished", title: "Mercedes A-Class", note: "Rear quarter, colour-matched" },

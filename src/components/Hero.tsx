@@ -10,7 +10,7 @@ export default function Hero() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-visual" aria-hidden="true">
           <span className="hero-slash" />
-          <div className="hero-photo"><img src="./img/tesla-finished.webp" alt="" width="680" height="510" fetchPriority="high" /></div>
+          <div className="hero-photo"><img src="./img/bmw-x5-damage.webp" alt="" width="768" height="1024" fetchPriority="high" /></div>
         </div>
         <div className="wrap hero-inner">
           <p className="eyebrow hero-eyebrow" data-intro>Fast &amp; reliable</p>
