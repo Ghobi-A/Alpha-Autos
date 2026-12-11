@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- METADATA:START -->
+    <title>Alphas Auto Ltd | Accident Claims, Bodywork &amp; Mechanical Repairs, North London</title>
+    <meta name="description" content="Alphas Auto Ltd handles accident claims from start to finish, with bodywork, mechanical repairs, MOT, diagnostics and Audatex engineer's reports. North London, serving the whole UK." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/png" href="./img/favicon.png" />
+    <meta property="og:title" content="Alphas Auto Ltd | Accident claim management" />
+    <meta property="og:description" content="From the accident to the repair, we handle the process. Bodywork and mechanical specialists in North London." />
+    <meta property="og:image" content="./img/logo-og.png" />
+    <meta property="og:type" content="website" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "AutoBodyShop",
+        "name": "Alphas Auto Ltd",
+        "email": "Alphasauto1@gmail.com",
+        "telephone": ["+442030517633", "+447739943783"],
+        "address": { "@type": "PostalAddress", "streetAddress": "1 Lansdowne Road", "addressLocality": "London", "postalCode": "N17 0LL", "addressCountry": "GB" },
+        "areaServed": "GB",
+        "aggregateRating": { "@type": "AggregateRating", "ratingValue": "5.0", "reviewCount": "10" }
+      }
+    </script>
+    <!-- METADATA:END -->
+    <script>
+      /* Before first paint: the motion choice (footer toggle, else the system setting)
+         and whether a GPU is drawing. Without one, the shader field is skipped. */
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        root.classList.add('intro-pending');
+        setTimeout(() => root.classList.remove('intro-pending'), 3000);
+        let pref = null;
+        try { pref = localStorage.getItem('alphas-motion'); } catch {}
+        if (pref === 'reduced' || (pref !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches)) root.setAttribute('data-reduced', '');
+        let gpu = false;
+        try {
+          const context = document.createElement('canvas').getContext('webgl2');
+          if (context) {
+            const info = context.getExtension('WEBGL_debug_renderer_info');
+            const renderer = String(info ? context.getParameter(info.UNMASKED_RENDERER_WEBGL) : context.getParameter(context.RENDERER));
+            gpu = !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+            context.getExtension('WEBGL_lose_context')?.loseContext();
+          }
+        } catch {}
+        if (gpu && !navigator.connection?.saveData && (navigator.deviceMemory ?? 8) >= 2) root.classList.add('has-field');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--app-html--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
