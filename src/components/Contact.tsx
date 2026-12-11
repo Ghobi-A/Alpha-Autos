@@ -7,8 +7,8 @@ export default function Contact() {
     <footer id="contact" className="contact">
       <div className="wrap">
         <div className="contact-top">
-          <p className="eyebrow"><span className="num">07</span> Contact</p>
-          <a className="contact-big" href={BUSINESS.phones[0].href} data-cursor="Call">
+          <p className="eyebrow">Call the workshop</p>
+          <a className="contact-big" href={BUSINESS.phones[0].href}>
             <span className="cb-line">{BUSINESS.phones[0].display}</span>
           </a>
           <a className="contact-mail" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
@@ -32,7 +32,7 @@ export default function Contact() {
           </div>
         </div>
         <div className="contact-base">
-          <img src="./img/logo.webp" alt="Alphas Auto Ltd" width="150" height="47" loading="lazy" />
+          <img src="./img/logo-light.webp" alt="Alphas Auto Ltd" width="150" height="47" loading="lazy" />
           <p>© {year} Alphas Auto Ltd. All rights reserved.</p>
           <MotionToggle />
         </div>

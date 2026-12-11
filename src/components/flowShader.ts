@@ -13,6 +13,7 @@ export const fragmentShader = /* glsl */ `
   uniform vec3 uInk;
   uniform vec3 uAccent;
   uniform vec2 uCell;       // streak pitch in css px
+  uniform float uFade;      // where the left fade ends (0..1)
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
   float noise(vec2 p) {
@@ -57,7 +58,7 @@ export const fragmentShader = /* glsl */ `
     accent = max(accent, step(0.5, ring) * step(0.5, hash(id * 7.7)));
 
     // Fade towards the text side (left) and the edges.
-    float edge = smoothstep(0.18, 0.62, uv.x) * smoothstep(1.0, 0.94, uv.x)
+    float edge = smoothstep(uFade - 0.3, uFade + 0.14, uv.x) * smoothstep(1.0, 0.94, uv.x)
                * smoothstep(0.0, 0.12, uv.y) * smoothstep(1.0, 0.86, uv.y);
 
     vec3 colour = mix(uInk, uAccent, accent);

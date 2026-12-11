@@ -13,7 +13,7 @@ export default function Claims() {
     <section id="claims" className="section claims" aria-labelledby="claims-title">
       <div className="wrap claims-grid">
         <div className="claims-intro">
-          <p className="eyebrow" data-reveal><span className="num">02</span> Accident claim management</p>
+          <p className="eyebrow" data-reveal>Accident claim management</p>
           <h2 id="claims-title" className="section-title" data-words><Words text="Start your claim in three simple steps." /></h2>
           <ul className="ticks" data-reveal-group>
             {POINTS.map((p) => <li key={p} data-reveal><span className="tick" aria-hidden="true" />{p}</li>)}

@@ -56,7 +56,7 @@ export default function ClaimForm() {
     <section id="claim" className="section claim" aria-labelledby="claim-title">
       <div className="wrap claim-grid">
         <div className="claim-intro">
-          <p className="eyebrow" data-reveal><span className="num">06</span> Start a claim</p>
+          <p className="eyebrow" data-reveal>Start a claim</p>
           <h2 id="claim-title" className="section-title" data-reveal>Tell us what happened.</h2>
           <p className="claim-lede" data-reveal>Seven quick details and we’ll get back to you as soon as possible. Prefer to talk? Call us.</p>
           <ul className="claim-phones" data-reveal>

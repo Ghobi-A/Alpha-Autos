@@ -39,7 +39,7 @@ export default function Gallery() {
       <div className="gallery-pin" data-reel>
         <div className="wrap gallery-head">
           <div>
-            <p className="eyebrow" data-reveal><span className="num">04</span> From the workshop</p>
+            <p className="eyebrow" data-reveal>From the workshop</p>
             <h2 id="work-title" className="section-title" data-words><Words text="Prepped, masked, painted properly." /></h2>
           </div>
           <div className="reel-meta" aria-hidden="true">
@@ -50,7 +50,7 @@ export default function Gallery() {
         <div ref={reel} className="reel" tabIndex={0} aria-label="Workshop photos, scroll sideways">
           <ol className="reel-track" data-reel-track>
             {JOBS.map((j, i) => (
-              <li key={j.src} className="job" data-job data-cursor="Drag" style={{ ["--ar" as string]: `${j.w} / ${j.h}` }}>
+              <li key={j.src} className="job" data-job style={{ ["--ar" as string]: `${j.w} / ${j.h}` }}>
                 <figure>
                   <div className="job-frame"><img src={`./img/${j.src}.webp`} alt={`${j.title}: ${j.note.toLowerCase()}`} width={j.w} height={j.h} loading={i < 3 ? "eager" : "lazy"} decoding="async" /></div>
                   <figcaption>

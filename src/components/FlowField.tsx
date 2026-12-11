@@ -10,9 +10,9 @@ import { Color, MathUtils, Vector2, Vector4 } from "three";
 import { velocity } from "../lib/velocity";
 import { fragmentShader, vertexShader } from "./flowShader";
 
-type Props = { reduced: boolean; surface: React.RefObject<HTMLElement | null>; onReady?: () => void };
+type Props = { reduced: boolean; surface: React.RefObject<HTMLElement | null>; onReady?: () => void; ink?: string; fade?: number };
 
-function Field({ reduced, surface, compact }: Props & { compact: boolean }) {
+function Field({ reduced, surface, compact, ink = "#17181a", fade = 0.48 }: Props & { compact: boolean }) {
   const { gl, invalidate, setDpr, size } = useThree();
   const pointer = useRef(new Vector2(-9999, -9999));
   const boost = useRef(0);
@@ -24,7 +24,8 @@ function Field({ reduced, surface, compact }: Props & { compact: boolean }) {
     uOffset: { value: 400 },
     uPointer: { value: new Vector2(-9999, -9999) },
     uRipple: { value: new Vector4(0, 0, -99, 0) },
-    uInk: { value: new Color("#17181a") },
+    uInk: { value: new Color(ink) },
+    uFade: { value: fade },
     uAccent: { value: new Color("#f26a1b") },
     uCell: { value: new Vector2(compact ? 64 : 84, compact ? 12 : 14) },
   // eslint-disable-next-line react-hooks/exhaustive-deps

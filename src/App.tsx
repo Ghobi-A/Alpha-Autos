@@ -3,7 +3,6 @@ import Choreography from "./components/Choreography";
 import Claims from "./components/Claims";
 import ClaimForm from "./components/ClaimForm";
 import Contact from "./components/Contact";
-import Cursor from "./components/Cursor";
 import Gallery from "./components/Gallery";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
@@ -31,7 +30,6 @@ export default function App() {
         <ClaimForm />
       </main>
       <Contact />
-      <Cursor />
       <Choreography />
     </SmoothScroll>
   );

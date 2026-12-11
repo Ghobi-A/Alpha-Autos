@@ -34,7 +34,7 @@ export default function Header() {
     <header className={`header${scrolled ? " is-scrolled" : ""}${hidden && !open ? " is-hidden" : ""}${open ? " is-open" : ""}`}>
       <div className="wrap header-row">
         <a className="brand" href="#top" aria-label="Alphas Auto Ltd, back to top">
-          <img src="./img/logo.webp" alt="Alphas Auto Ltd" width="180" height="57" />
+          <img src="./img/logo-light.webp" alt="Alphas Auto Ltd" width="180" height="57" />
         </a>
         <nav className="nav" id="site-nav" aria-label="Main">
           {NAV.map(([href, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><span data-text={label}>{label}</span></a>)}

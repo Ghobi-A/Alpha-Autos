@@ -5,7 +5,7 @@ export default function Review() {
     <section className="section review" aria-labelledby="review-title">
       <div className="wrap review-grid">
         <div className="review-score" data-reveal>
-          <p className="eyebrow"><span className="num">05</span> Google reviews</p>
+          <p className="google" aria-label="Google"><span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span> <em>reviews</em></p>
           <p className="score"><span data-count="5.0" data-decimals="1">{BUSINESS.rating.score}</span><span className="score-stars" aria-hidden="true">★★★★★</span></p>
           <p id="review-title" className="score-note">Rated {BUSINESS.rating.score} out of 5 from {BUSINESS.rating.count} Google reviews</p>
         </div>

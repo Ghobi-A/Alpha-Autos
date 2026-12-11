@@ -2,7 +2,7 @@
 
 Single-page site for Alphas Auto Ltd: accident claim management, bodywork, mechanical repairs, MOT, diagnostics and Audatex engineer's reports.
 
-Built on the same stack as the [portfolio](https://github.com/Ghobi-A/portfolio): Vite + React 19, prerendered to static HTML and hydrated, with GSAP ScrollTrigger, Lenis smooth scrolling, Motion and a React Three Fiber shader in the hero. White and orange throughout.
+Built on the same stack as the [portfolio](https://github.com/Ghobi-A/portfolio): Vite + React 19, prerendered to static HTML and hydrated, with GSAP ScrollTrigger, Lenis smooth scrolling, Motion and a React Three Fiber shader in the engineer's-reports band. White and orange with charcoal bands; Montserrat headings, Inter Tight body text.
 
 ## Run it
 
@@ -22,7 +22,7 @@ Pushing to `main` deploys `dist/` to GitHub Pages (`.github/workflows/deploy-pag
 | Phone numbers, email, addresses, rating, services | `src/lib/business.ts` |
 | Claim form fields and submission | `src/components/ClaimForm.tsx` |
 | Scroll animation (reveals, parallax, counters) | `src/components/Choreography.tsx` |
-| Hero flow-field shader | `src/components/flowShader.ts`, `FlowField.tsx` |
+| Flow-field shader (reports band) | `src/components/flowShader.ts`, `FlowField.tsx` |
 | Styles and colours | `src/styles.css` (`--orange`, `--ink`, ...) |
 | Photos and logo | `public/img/` |
 
