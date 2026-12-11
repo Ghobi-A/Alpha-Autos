@@ -2,7 +2,9 @@ name: Deploy site to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    # The dev branch is listed only until the github-pages environment allows main
+    # (Settings > Environments > github-pages). Remove it after that.
+    branches: [main, claude/gallant-ride-654v4a]
   workflow_dispatch:
 
 permissions:
