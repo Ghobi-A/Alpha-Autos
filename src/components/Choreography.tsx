@@ -25,15 +25,14 @@ export default function Choreography() {
       intro
         .from("[data-intro-line]", { yPercent: 110, rotate: 3, duration: 1.3, stagger: 0.09 })
         .from(".hero-photo", { clipPath: "polygon(100% 0, 100% 0, 100% 100%, 100% 100%)", duration: 1.6, ease: "expo.inOut" }, 0)
-        .from(".hero-photo img", { scale: 1.25, duration: 2.2, ease: "expo.out" }, 0.2)
         .from(".hero-slash", { xPercent: 120, duration: 1.4, ease: "expo.inOut" }, 0.15)
         .from("[data-strip] li", { y: 30, opacity: 0, duration: 0.9, stagger: 0.06 }, 0.7)
         .from("[data-intro]", { y: 24, opacity: 0, duration: 1, stagger: 0.08 }, 0.35)
         ;
 
-      // Hero parallax out on scroll.
-      gsap.to(".hero-title", { yPercent: -18, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
-      gsap.to(".hero-photo img", { yPercent: 10, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+      // Hero on scroll: the photo eases in slightly, always filling its frame (scale only, never moved,
+      // so no gap can open at its edges). Text stays put.
+      gsap.fromTo(".hero-photo img", { scale: 1.02 }, { scale: 1.1, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
 
       // Headings: words rise in sequence.
       gsap.utils.toArray<HTMLElement>("[data-words]").forEach((el) => {
