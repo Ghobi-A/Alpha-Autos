@@ -25,6 +25,7 @@ Pushing to `main` deploys `dist/` to GitHub Pages (`.github/workflows/deploy-pag
 | Flow-field shader (reports band) | `src/components/flowShader.ts`, `FlowField.tsx` |
 | Styles and colours | `src/styles.css` (`--orange`, `--ink`, ...) |
 | Photos and logo | `public/img/` |
+| Booth video (muted loop, 7.5s, ~1 MB) | `public/video/` |
 
 ## Claim form
 

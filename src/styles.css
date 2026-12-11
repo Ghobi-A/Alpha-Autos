@@ -164,8 +164,14 @@ html.intro-pending:not([data-reduced]) [data-intro], html.intro-pending:not([dat
 
 /* Statement */
 .statement { padding-block: clamp(80px, 10vw, 140px); background: var(--bg-2); }
-.statement-text { font-family: var(--display); font-size: clamp(26px, 3.6vw, 54px); line-height: 1.15; letter-spacing: -.03em; font-weight: 700; max-width: 22ch; margin: 0; }
+.statement-text { font-family: var(--display); font-size: clamp(26px, 3.2vw, 50px); line-height: 1.15; letter-spacing: -.03em; font-weight: 700; max-width: 22ch; margin: 0; }
 .statement .hl { color: var(--orange); }
+.statement-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(40px, 6vw, 96px); align-items: center; }
+.booth { margin: 0; justify-self: end; width: min(100%, 400px); }
+.booth-frame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 22px; background: var(--charcoal); box-shadow: 0 40px 80px -40px rgba(239,91,12,.55), 0 0 0 1px rgba(18,19,20,.06); }
+.booth-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px rgba(239,91,12,.0); transition: box-shadow .5s; }
+.booth-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.booth figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--muted); }
 
 /* Claims */
 .claims-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(48px, 7vw, 120px); }
@@ -326,7 +332,8 @@ html.intro-pending:not([data-reduced]) [data-intro], html.intro-pending:not([dat
   .service-text { grid-column: 2; }
   .service-arrow { display: none; }
   .service-icon { width: 32px; height: 32px; }
-  .claims-grid, .reports-band, .review-grid, .claim-grid { grid-template-columns: 1fr; }
+  .claims-grid, .reports-band, .review-grid, .claim-grid, .statement-grid { grid-template-columns: 1fr; }
+  .booth { justify-self: start; width: min(100%, 340px); }
   .job { --h: 420px; }
   .stats { grid-template-columns: 1fr 1fr 1fr; }
   .stats > div + div { padding-left: 14px; }

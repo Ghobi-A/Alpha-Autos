@@ -56,6 +56,9 @@ export default function Choreography() {
         scrollTrigger: { trigger: ".statement", start: "top 75%", end: "bottom 55%", scrub: true },
       });
 
+      // Booth clip: rises and straightens as it scrolls in.
+      gsap.fromTo(".booth-frame", { y: 80, rotate: 4, scale: 0.92 }, { y: -30, rotate: 0, scale: 1, ease: "none", scrollTrigger: { trigger: ".booth", start: "top bottom", end: "bottom 40%", scrub: true } });
+
       // Claim steps: the rail fills as you scroll past.
       gsap.fromTo(".steps-fill", { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: "[data-steps]", start: "top 70%", end: "bottom 60%", scrub: true } });
 
