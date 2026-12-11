@@ -18,6 +18,10 @@ export default function Claims() {
           <ul className="ticks" data-reveal-group>
             {POINTS.map((p) => <li key={p} data-reveal><span className="tick" aria-hidden="true" />{p}</li>)}
           </ul>
+          <figure className="claims-photo" data-shot>
+            <div className="shot-frame"><img src="./img/audi-tt-damage.webp" alt="White Audi TT with side-impact damage along both doors and the sill" width="680" height="510" loading="lazy" decoding="async" /></div>
+            <figcaption><span className="job-tag is-before">Damage in</span> Audi TT, side impact. From here, it’s on us.</figcaption>
+          </figure>
         </div>
         <ol className="steps" data-steps>
           <span className="steps-rail" aria-hidden="true"><span className="steps-fill" /></span>

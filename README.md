@@ -36,6 +36,6 @@ Motion follows the visitor's system reduced-motion setting, and the footer has a
 
 ## To do
 
-- Replace the gallery photos (currently cropped from Google Business Profile screenshots, so low resolution) with the originals.
+- Workshop photos are Google Business Profile sizes (about 510px tall). Full-resolution originals from the phone would look sharper on large screens.
 - Add Facebook / Instagram / TikTok links once the URLs are confirmed.
 - Point a custom domain at GitHub Pages if wanted.

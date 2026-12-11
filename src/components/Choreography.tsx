@@ -65,12 +65,39 @@ export default function Choreography() {
         });
       });
 
-      // Gallery: frames unmask, images drift inside them.
-      gsap.utils.toArray<HTMLElement>("[data-shot]").forEach((shot, i) => {
-        const frame = shot.querySelector(".shot-frame");
-        const img = shot.querySelector("img");
-        gsap.from(frame, { clipPath: "inset(100% 0 0 0)", duration: 1.4, ease: "expo.inOut", delay: i * 0.1, scrollTrigger: { trigger: shot, start: "top 85%", once: true } });
-        gsap.fromTo(img, { yPercent: -8, scale: 1.18 }, { yPercent: 8, scale: 1.18, ease: "none", scrollTrigger: { trigger: shot, start: "top bottom", end: "bottom top", scrub: true } });
+      // Photo frames unmask, images drift inside them.
+      gsap.utils.toArray<HTMLElement>("[data-shot]").forEach((shot) => {
+        gsap.from(shot.querySelector(".shot-frame"), { clipPath: "inset(100% 0 0 0)", duration: 1.4, ease: "expo.inOut", scrollTrigger: { trigger: shot, start: "top 85%", once: true } });
+        gsap.fromTo(shot.querySelector("img"), { yPercent: -6, scale: 1.14 }, { yPercent: 6, scale: 1.14, ease: "none", scrollTrigger: { trigger: shot, start: "top bottom", end: "bottom top", scrub: true } });
+      });
+
+      // Workshop reel: pinned and scrubbed sideways on wide screens.
+      const mm = gsap.matchMedia();
+      mm.add("(min-width: 861px)", () => {
+        const pin = document.querySelector<HTMLElement>("[data-reel]");
+        const track = document.querySelector<HTMLElement>("[data-reel-track]");
+        if (!pin || !track) return;
+        pin.classList.add("is-pinned");
+        const jobs = gsap.utils.toArray<HTMLElement>("[data-job]");
+        const index = pin.querySelector<HTMLElement>("[data-reel-index]");
+        const distance = () => track.scrollWidth - window.innerWidth;
+        const tween = gsap.to(track, {
+          x: () => -distance(), ease: "none",
+          scrollTrigger: {
+            trigger: pin, start: "top top", end: () => `+=${distance()}`, pin: true, scrub: 0.6, invalidateOnRefresh: true, anticipatePin: 1,
+            onUpdate: (self) => {
+              gsap.set("[data-reel-progress]", { scaleX: self.progress });
+              if (index) index.textContent = String(Math.min(jobs.length, Math.round(self.progress * (jobs.length - 1)) + 1)).padStart(2, "0");
+            },
+          },
+        });
+        // Cards rise and images pan as they cross the screen.
+        jobs.forEach((job) => {
+          const img = job.querySelector("img");
+          gsap.fromTo(img, { xPercent: -7 }, { xPercent: 7, ease: "none", scrollTrigger: { trigger: job, containerAnimation: tween, start: "left right", end: "right left", scrub: true } });
+          gsap.from(job, { y: 60, rotate: 2, opacity: 0.2, ease: "power2.out", scrollTrigger: { trigger: job, containerAnimation: tween, start: "left 95%", end: "left 60%", scrub: true } });
+        });
+        return () => pin.classList.remove("is-pinned");
       });
 
       // Counters.
