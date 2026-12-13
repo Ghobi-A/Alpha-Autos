@@ -56,8 +56,8 @@ export const ROUTES: Route[] = [
   },
   {
     id: "engineers-reports", path: "engineers-reports/", file: "engineers-reports/index.html", label: "Engineer's reports (Audatex)", indexable: true,
-    title: "Audatex Engineer's Reports & Damage Inspections, London | Alphas Auto Ltd",
-    description: "Vehicle damage inspections and itemised repair estimates on the Audatex platform for body shops, garages, private clients and accident claims. On-site inspections available.",
+    title: "Engineer’s Reports £120 Within 24 Hours | Alphas Auto Ltd",
+    description: "Professional Audatex engineer’s reports for garages and private customers. Submit vehicle photos and contact details for a £120 report within 24 hours.",
   },
   {
     id: "privacy", path: "privacy/", file: "privacy/index.html", label: "Privacy notice", indexable: true,
