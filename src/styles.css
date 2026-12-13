@@ -164,10 +164,13 @@ html:not([data-reduced]) .hero-slash { animation: intro-slash 1.3s cubic-bezier(
 .strip li + li { border-left: 1px solid var(--line); }
 .strip a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 100%; padding: 28px 12px 26px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: -.01em; line-height: 1.2; transition: background .4s var(--out), color .4s; }
 .strip a:focus-visible { outline-offset: -4px; }
-.strip-icon { width: 46px; height: 46px; color: var(--orange); transition: transform .5s var(--out); }
-.strip-icon svg { width: 100%; height: 100%; }
+/* Icons: one line set (Icons.tsx), shown on a soft orange tile. */
+.strip-icon, .service-icon { display: grid; place-items: center; flex: none; border-radius: 14px; background: var(--orange-wash); color: var(--orange-text); box-shadow: inset 0 0 0 1px rgba(201,77,10,.12); }
+.strip-icon svg, .service-icon svg, .page-icon svg { width: 58%; height: 58%; stroke-width: var(--icon-stroke, 1.75); }
+.strip-icon { width: 52px; height: 52px; transition: transform .5s var(--out), background .4s, color .4s; }
+.strip a:hover .strip-icon { background: var(--orange-ui); color: #fff; }
 .strip a:hover { background: var(--orange-wash); }
-.strip a:hover .strip-icon { transform: translateY(-4px) rotate(-4deg); }
+.strip a:hover .strip-icon { transform: translateY(-3px); }
 
 /* Marquee: the clip stops the tilted band widening the page (it used to add 9–49px of sideways scroll). */
 .marquee-clip { overflow: hidden; padding-block: 24px; margin-top: clamp(48px, 8vw, 104px); }
@@ -183,8 +186,8 @@ html:not([data-reduced]) .hero-slash { animation: intro-slash 1.3s cubic-bezier(
 .service { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1.1fr) minmax(0, 1fr) 40px; gap: 24px; align-items: baseline; padding: 32px 0; border-bottom: 1px solid var(--line); isolation: isolate; }
 .service::before { content: ""; position: absolute; inset: 0 calc(var(--gutter) * -1); z-index: -1; background: var(--orange-wash); transform: scaleY(0); transform-origin: bottom; transition: transform .6s var(--out); }
 .service:hover::before, .service:focus-within::before { transform: scaleY(1); }
-.service-icon { width: 40px; height: 40px; color: var(--orange); align-self: center; }
-.service-icon svg { width: 100%; height: 100%; }
+.service-icon { width: 52px; height: 52px; align-self: start; margin-top: -6px; transition: background .4s, color .4s; }
+.service:hover .service-icon, .service:focus-within .service-icon { background: var(--orange-ui); color: #fff; }
 .service-title { font-size: clamp(22px, 2.4vw, 34px); letter-spacing: -.03em; transition: transform .6s var(--out); }
 .service-title a::after { content: ""; position: absolute; inset: 0; } /* whole row is the link */
 .service-title a:focus-visible { outline: none; }
@@ -367,7 +370,7 @@ html:not([data-reduced]) .hero-slash { animation: intro-slash 1.3s cubic-bezier(
 .page-title { font-size: clamp(38px, 5.6vw, 84px); line-height: 1; letter-spacing: -.04em; max-width: 16ch; margin: 0 0 24px; }
 .page-lede { font-size: clamp(18px, 1.5vw, 21px); color: var(--ink-2); max-width: 52ch; margin: 0 0 32px; }
 .page-icon { width: clamp(96px, 12vw, 180px); height: clamp(96px, 12vw, 180px); color: var(--orange); opacity: .9; }
-.page-icon svg { width: 100%; height: 100%; stroke-width: 1.4; }
+.page-icon svg { width: 100%; height: 100%; --icon-stroke: 0.9; opacity: .85; }
 .crumbs { margin-bottom: 28px; font-size: 14px; color: var(--muted); }
 .crumbs ol { display: flex; flex-wrap: wrap; gap: 8px; }
 .crumbs li + li::before { content: "/"; margin-right: 8px; color: var(--line-2); }
@@ -465,7 +468,7 @@ html:not([data-reduced]) .hero-slash { animation: intro-slash 1.3s cubic-bezier(
   .service { grid-template-columns: 44px 1fr; gap: 8px 16px; padding: 26px 0; }
   .service-text { grid-column: 2; }
   .service-arrow { display: none; }
-  .service-icon { width: 32px; height: 32px; }
+  .service-icon { width: 44px; height: 44px; border-radius: 12px; margin-top: -4px; }
   .claims-grid, .reports-band, .review-grid, .claim-grid, .statement-grid, .faq-grid, .page-grid { grid-template-columns: 1fr; }
   .booth { justify-self: start; width: min(100%, 340px); }
   .job { --h: 420px; }
