@@ -1,0 +1,111 @@
+name: CI
+
+# Quality gates for every pull request and every push to main.
+# Nothing here deploys; see deploy-pages.yml.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Type-check, lint, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+
+  e2e:
+    name: E2E (${{ matrix.browsers }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browsers: chromium
+            projects: --project=chromium --project=mobile-chrome
+          - browsers: firefox
+            projects: --project=firefox
+          - browsers: webkit
+            projects: --project=webkit --project=mobile-safari
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - run: npx playwright install --with-deps ${{ matrix.browsers }}
+      - run: npx playwright test ${{ matrix.projects }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.browsers }}
+          path: playwright-report
+          retention-days: 7
+
+  lighthouse:
+    name: Lighthouse (informational)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Lab scores vary between runners, so this reports but never blocks a merge.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Run Lighthouse (mobile and desktop, home page)
+        run: |
+          node scripts/serve-dist.mjs --port 4173 &
+          sleep 1
+          for preset in mobile desktop; do
+            flag=""; [ "$preset" = desktop ] && flag="--preset=desktop"
+            npx --yes lighthouse@12 http://localhost:4173/Alpha-Autos/ $flag --quiet \
+              --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=lh-$preset.json
+            node -e 'const r=require(process.argv[1]),c=r.categories,a=r.audits,f=x=>Math.round(x*100);
+              console.log(`| ${process.argv[2]} | ${f(c.performance.score)} | ${f(c.accessibility.score)} | ${f(c["best-practices"].score)} | ${f(c.seo.score)} | ${a["largest-contentful-paint"].displayValue} | ${a["cumulative-layout-shift"].displayValue} |`)' \
+              "$PWD/lh-$preset.json" "$preset" >> rows.md
+          done
+          { echo "### Lighthouse (lab, single run on a CI runner)"; echo "| | Perf | A11y | BP | SEO | LCP | CLS |"; echo "|---|---|---|---|---|---|---|"; cat rows.md; } >> "$GITHUB_STEP_SUMMARY"

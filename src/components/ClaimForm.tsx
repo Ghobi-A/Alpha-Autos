@@ -1,64 +1,202 @@
-import { AnimatePresence, motion } from "motion/react";
-import { useState, type FormEvent } from "react";
-import { BUSINESS, FORM_ENDPOINT } from "../lib/business";
-import { ease } from "../lib/motion";
+/*
+ * Claim and enquiry form.
+ *
+ * With JavaScript: validated here, posted as JSON to FormSubmit, and only shown
+ * as sent when FormSubmit's response body confirms it (see lib/claim.ts).
+ * Without JavaScript: a normal HTML POST to FormSubmit, which shows its own
+ * spam check and then redirects to /thanks/. Customer data never ends up in a URL.
+ */
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { BUSINESS, FORM_ACTION, FORM_ENDPOINT } from "../lib/business";
+import {
+  EMPTY, ENQUIRY_TYPES, LIMITS, buildPayload, earliestDate, fingerprint, isAccident, isoDate,
+  mailtoFallback, makeReference, normalise, submitClaim, validate,
+  type ClaimFields, type EnquiryType, type FieldErrors, type FieldName, type SubmitFailure,
+} from "../lib/claim";
+import { useHydrated } from "../lib/motion";
+import { useLinks } from "../lib/routes";
+import { absolute } from "../lib/site";
 
-type Status = "idle" | "sending" | "sent" | "error";
+type Status = "idle" | "sending" | "sent" | "error" | "duplicate";
+const LAST_KEY = "alphas-last-claim";
+const DUPLICATE_WINDOW_MS = 30 * 60 * 1000;
+/** Real people take longer than this to fill the form; scripted submissions usually don't. */
+const MIN_FILL_MS = 2500;
 
-const FIELDS = [
-  { name: "full_name", label: "Full name", type: "text", autoComplete: "name", required: true, span: 2 },
-  { name: "accident_date", label: "Accident date", type: "date", required: true },
-  { name: "location", label: "Location of incident", type: "text", placeholder: "Road, town or postcode", required: true },
-  { name: "car_reg", label: "Your car reg", type: "text", placeholder: "e.g. AB12 CDE", required: true, reg: true },
-  { name: "third_party_reg", label: "Third party car reg", type: "text", placeholder: "If known", required: false, reg: true },
-  { name: "phone", label: "Contact number", type: "tel", autoComplete: "tel", required: true },
-  { name: "email", label: "Email address", type: "email", autoComplete: "email", required: true },
-] as const;
+const LABELS: Record<FieldName, string> = {
+  enquiry_type: "What do you need?",
+  full_name: "Full name",
+  phone: "Contact number",
+  email: "Email address",
+  car_reg: "Your vehicle registration",
+  accident_date: "Accident date",
+  location: "Where it happened",
+  third_party_reg: "Other vehicle’s registration",
+  notes: "Anything else we should know",
+};
 
-export default function ClaimForm() {
+const ORDER: FieldName[] = ["enquiry_type", "full_name", "phone", "email", "car_reg", "accident_date", "location", "third_party_reg", "notes"];
+
+const FAILURE_TEXT: Record<SubmitFailure, string> = {
+  timeout: "This took too long and we can’t be sure your details arrived.",
+  network: "We couldn’t connect to send your details. Check your connection.",
+  http: "Our form service didn’t accept your details just now.",
+  rejected: "Our form service didn’t accept your details just now.",
+  "invalid-response": "We couldn’t confirm that your details arrived.",
+};
+
+function readLast(): { fp: string; ref: string; at: number } | null {
+  try { return JSON.parse(sessionStorage.getItem(LAST_KEY) || "null"); } catch { return null; }
+}
+
+export default function ClaimForm({ defaultType = "accident-claim", title = "Tell us what happened.", lede }:
+  { defaultType?: EnquiryType; title?: string; lede?: string }) {
+  const { page } = useLinks();
+  const hydrated = useHydrated();
+  const uid = useId();
+  const [values, setValues] = useState<ClaimFields>({ ...EMPTY, enquiry_type: defaultType });
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
-  const today = new Date().toISOString().slice(0, 10);
+  const [failure, setFailure] = useState<SubmitFailure | null>(null);
+  const [reference, setReference] = useState("");
+  const sending = useRef(false);
+  const startedAt = useRef(0);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (!form.reportValidity()) return;
-    const data = Object.fromEntries(new FormData(form).entries()) as Record<string, string>;
-    if (data._honey) return; // bot trap
-    setStatus("sending");
-    try {
-      const response = await fetch(FORM_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          _subject: `New accident claim: ${data.full_name} (${data.car_reg.toUpperCase()})`,
-          _template: "table",
-          _replyto: data.email,
-          "Full name": data.full_name,
-          "Accident date": data.accident_date,
-          "Location of incident": data.location,
-          "Car reg": data.car_reg.toUpperCase(),
-          "Third party car reg": (data.third_party_reg || "Not given").toUpperCase(),
-          "Contact number": data.phone,
-          "Email address": data.email,
-          "Anything else": data.notes || "",
-        }),
-      });
-      if (!response.ok) throw new Error(String(response.status));
-      setStatus("sent");
-      form.reset();
-    } catch {
-      setStatus("error");
-    }
+  const id = (name: string) => `${uid}-${name}`;
+  const accident = isAccident(values.enquiry_type);
+
+  // Date limits depend on the visitor's clock, so they are set after hydration (never prerendered).
+  const today = hydrated ? isoDate(new Date()) : null;
+  useEffect(() => { startedAt.current = Date.now(); }, []);
+
+  // "Book an inspection" style links elsewhere on the page preselect the enquiry type.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement).closest?.<HTMLElement>("[data-enquiry]");
+      const type = link?.dataset.enquiry;
+      if (type && ENQUIRY_TYPES.some((t) => t.value === type)) setValues((v) => ({ ...v, enquiry_type: type }));
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
+  useEffect(() => { if (status === "sent") doneRef.current?.focus(); }, [status]);
+
+  const visibleErrors = (all: FieldErrors) =>
+    Object.fromEntries(Object.entries(all).filter(([name]) => submitted || touched[name as FieldName])) as FieldErrors;
+
+  function onChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
+    const { name, value } = event.target;
+    const next = { ...values, [name]: value };
+    setValues(next);
+    if (errors[name as FieldName] || submitted) setErrors(validate(normalise(next)));
+    if (status === "error" || status === "duplicate") setStatus("idle");
   }
+
+  function onBlur(event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
+    const name = event.target.name as FieldName;
+    if (!event.target.value && !submitted) return; // don't nag about a field just tabbed through
+    setTouched((t) => ({ ...t, [name]: true }));
+    setErrors(validate(normalise(values)));
+  }
+
+  async function send(force = false) {
+    if (sending.current) return; // a second click while sending does nothing
+    const form = formRef.current;
+    if (!form) return;
+    // Hidden spam trap. Never pretend this succeeded: if a person's browser autofilled it, they
+    // must be told plainly that nothing was sent (bots don't read the message either way).
+    if ((form.elements.namedItem("_honey") as HTMLInputElement | null)?.value) {
+      setFailure("rejected");
+      setStatus("error");
+      return;
+    }
+    const data = normalise(values);
+    const found = validate(data);
+    setSubmitted(true);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      setStatus("idle");
+      requestAnimationFrame(() => summaryRef.current?.focus());
+      return;
+    }
+    const fp = fingerprint(data);
+    const last = readLast();
+    if (!force && last && last.fp === fp && Date.now() - last.at < DUPLICATE_WINDOW_MS) {
+      setReference(last.ref);
+      setStatus("duplicate");
+      return;
+    }
+
+    sending.current = true;
+    const ref = makeReference();
+    setReference(ref);
+    setStatus("sending");
+    setFailure(null);
+    // Time trap: scripted submissions arrive within moments of the page loading. A person who
+    // autofills that fast just waits a little longer on "Sending…"; nothing is rejected.
+    const wait = MIN_FILL_MS - (Date.now() - startedAt.current);
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    const result = await submitClaim(FORM_ENDPOINT, buildPayload(data, ref, window.location.href));
+    sending.current = false;
+    if (result.ok) {
+      try { sessionStorage.setItem(LAST_KEY, JSON.stringify({ fp, ref, at: Date.now() })); } catch { /* private mode */ }
+      setStatus("sent");
+      return;
+    }
+    // Keep everything the customer typed; tell them plainly it did not go.
+    console.warn("Claim form not sent:", result.reason, result.detail ?? "");
+    setFailure(result.reason);
+    setStatus("error");
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void send();
+  }
+
+  function reset() {
+    setValues({ ...EMPTY, enquiry_type: values.enquiry_type });
+    setErrors({}); setTouched({}); setSubmitted(false); setStatus("idle"); setReference("");
+    startedAt.current = Date.now();
+  }
+
+  const shown = visibleErrors(errors);
+  const summary = submitted ? ORDER.filter((name) => errors[name]) : [];
+  const office = BUSINESS.phones[0];
+  const mobile = BUSINESS.phones[1];
+
+  const field = (name: FieldName, props: React.InputHTMLAttributes<HTMLInputElement> & { hint?: string; optional?: boolean; span?: boolean }) => {
+    const { hint, optional, span, ...input } = props;
+    const error = shown[name];
+    const describedBy = [hint && id(`${name}-hint`), error && id(`${name}-error`)].filter(Boolean).join(" ") || undefined;
+    return (
+      <div className={`field${span ? " span-2" : ""}${error ? " has-error" : ""}`}>
+        <label className="field-label" htmlFor={id(name)}>{LABELS[name]}{optional && <em> (optional)</em>}</label>
+        {hint && <p className="field-hint" id={id(`${name}-hint`)}>{hint}</p>}
+        <input
+          id={id(name)} name={name} value={values[name]} onChange={onChange} onBlur={onBlur}
+          aria-invalid={error ? true : undefined} aria-describedby={describedBy}
+          {...input}
+        />
+        <i className="field-line" aria-hidden="true" />
+        {error && <p className="field-error" id={id(`${name}-error`)}><span className="sr-only">Error: </span>{error}</p>}
+      </div>
+    );
+  };
 
   return (
     <section id="claim" className="section claim" aria-labelledby="claim-title">
       <div className="wrap claim-grid">
         <div className="claim-intro">
-          <p className="eyebrow" data-reveal>Start a claim</p>
-          <h2 id="claim-title" className="section-title" data-reveal>Tell us what happened.</h2>
-          <p className="claim-lede" data-reveal>Seven quick details and we’ll get back to you as soon as possible. Prefer to talk? Call us.</p>
+          <p className="eyebrow" data-reveal>Start a claim or enquiry</p>
+          <h2 id="claim-title" className="section-title" data-reveal>{title}</h2>
+          <p className="claim-lede" data-reveal>{lede ?? "A few quick details and we’ll call you back as soon as we can. Prefer to talk? Call us now."}</p>
           <ul className="claim-phones" data-reveal>
             {BUSINESS.phones.map((p) => <li key={p.href}><span>{p.label}</span><a href={p.href}>{p.display}</a></li>)}
             <li><span>Email</span><a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a></li>
@@ -66,51 +204,96 @@ export default function ClaimForm() {
         </div>
 
         <div className="claim-card" data-reveal>
-          <AnimatePresence mode="wait" initial={false}>
-            {status === "sent" ? (
-              <motion.div key="sent" className="claim-done" role="status" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.5, ease }}>
-                <svg viewBox="0 0 52 52" className="check" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg>
-                <h3>Thanks, we’ve got it.</h3>
-                <p>We’ll be in touch as soon as possible. If it’s urgent, call <a href={BUSINESS.phones[1].href}>{BUSINESS.phones[1].display}</a>.</p>
-                <button type="button" className="btn btn-ghost" onClick={() => setStatus("idle")}>Send another</button>
-              </motion.div>
-            ) : (
-              <motion.form key="form" className="claim-form" onSubmit={submit} noValidate={false} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35, ease }}>
-                <div className="fields">
-                  {FIELDS.map((f) => (
-                    <label key={f.name} className={`field${"span" in f ? " span-2" : ""}`}>
-                      <span className="field-label">{f.label}{!f.required && <em> optional</em>}</span>
-                      <input
-                        name={f.name} type={f.type} required={f.required}
-                        placeholder={"placeholder" in f ? f.placeholder : undefined}
-                        autoComplete={"autoComplete" in f ? f.autoComplete : "off"}
-                        max={f.type === "date" ? today : undefined}
-                        className={"reg" in f ? "is-reg" : undefined}
-                        maxLength={"reg" in f ? 10 : undefined}
-                        inputMode={f.type === "tel" ? "tel" : undefined}
-                      />
-                      <i className="field-line" aria-hidden="true" />
-                    </label>
-                  ))}
-                  <label className="field span-2">
-                    <span className="field-label">Anything else we should know<em> optional</em></span>
-                    <textarea name="notes" rows={3} />
-                    <i className="field-line" aria-hidden="true" />
-                  </label>
-                  <input type="text" name="_honey" tabIndex={-1} autoComplete="off" className="honey" aria-hidden="true" />
+          <div className="sr-only" role="status" aria-live="polite">
+            {status === "sending" ? "Sending your details…" : ""}
+          </div>
+
+          {status === "sent" ? (
+            <div className="claim-done">
+              <svg viewBox="0 0 52 52" className="check" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg>
+              <h3 ref={doneRef} tabIndex={-1}>Thank you, your details have been sent.</h3>
+              {reference && <p className="claim-ref">Your reference: <strong>{reference}</strong></p>}
+              <p>We’ll call you back as soon as we can. If it’s urgent, call <a href={office.href}>{office.display}</a> or <a href={mobile.href}>{mobile.display}</a>{reference ? " and quote your reference" : ""}.</p>
+              <button type="button" className="btn btn-ghost" onClick={reset}>Send another enquiry</button>
+            </div>
+          ) : (
+            <form
+              ref={formRef} className="claim-form" onSubmit={onSubmit} noValidate={hydrated}
+              action={FORM_ACTION} method="POST" acceptCharset="UTF-8" aria-describedby={id("privacy")}
+            >
+              {/* Used only by the no-JavaScript fallback; the JavaScript path sends its own subject. */}
+              <input type="hidden" name="_next" value={absolute("thanks/")} />
+              <input type="hidden" name="_subject" value="New enquiry from the Alphas Auto website" />
+              <input type="hidden" name="_template" value="table" />
+
+              {summary.length > 0 && (
+                <div ref={summaryRef} className="error-summary" tabIndex={-1} role="alert" aria-labelledby={id("summary-title")}>
+                  <h3 id={id("summary-title")}>Please check {summary.length === 1 ? "this detail" : `these ${summary.length} details`}</h3>
+                  <ul>{summary.map((name) => <li key={name}><a href={`#${id(name)}`} onClick={(e) => { e.preventDefault(); document.getElementById(id(name))?.focus(); }}>{errors[name]}</a></li>)}</ul>
                 </div>
-                <p className="consent">By sending this you agree we can contact you about your claim. We only use your details to handle it.</p>
-                <div className="form-foot">
-                  <button className="btn btn-solid btn-wide" type="submit" disabled={status === "sending"}>
-                    {status === "sending" ? "Sending…" : <>Send my claim <span className="arrow" aria-hidden="true">→</span></>}
-                  </button>
-                  {status === "error" && (
-                    <p className="form-error" role="alert">That didn’t send. Please call <a href={BUSINESS.phones[0].href}>{BUSINESS.phones[0].display}</a> or email <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>.</p>
-                  )}
+              )}
+
+              <div className="fields">
+                <div className="field span-2">
+                  <label className="field-label" htmlFor={id("enquiry_type")}>{LABELS.enquiry_type}</label>
+                  <select id={id("enquiry_type")} name="enquiry_type" value={values.enquiry_type} onChange={onChange}>
+                    {ENQUIRY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                  <i className="field-line" aria-hidden="true" />
                 </div>
-              </motion.form>
-            )}
-          </AnimatePresence>
+                {field("full_name", { type: "text", autoComplete: "name", required: true, maxLength: LIMITS.name, span: true, enterKeyHint: "next" })}
+                {field("phone", { type: "tel", autoComplete: "tel", inputMode: "tel", required: true, maxLength: LIMITS.phone, enterKeyHint: "next" })}
+                {field("email", { type: "email", autoComplete: "email", inputMode: "email", maxLength: LIMITS.email, optional: true, spellCheck: false, enterKeyHint: "next" })}
+                {field("car_reg", { type: "text", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, required: true, maxLength: LIMITS.reg, placeholder: "e.g. AB12 CDE", className: "is-reg", span: true })}
+
+                {/* Accident details: shown for accident claims (always shown without JavaScript). */}
+                <fieldset className="accident-fields span-2" hidden={hydrated && !accident} disabled={hydrated && !accident}>
+                  <legend className="sr-only">About the accident</legend>
+                  {field("third_party_reg", { type: "text", autoComplete: "off", autoCapitalize: "characters", spellCheck: false, maxLength: LIMITS.reg, optional: true, placeholder: "If you have it", className: "is-reg" })}
+                  {field("accident_date", { type: "date", max: today ?? undefined, min: today ? earliestDate(new Date()) : undefined })}
+                  {field("location", { type: "text", autoComplete: "off", maxLength: LIMITS.location, placeholder: "Road, town or postcode", span: true })}
+                </fieldset>
+
+                <div className={`field span-2${shown.notes ? " has-error" : ""}`}>
+                  <label className="field-label" htmlFor={id("notes")}>{LABELS.notes}<em> (optional)</em></label>
+                  <p className="field-hint" id={id("notes-hint")}>What happened, what you need, a good time to call. Please don’t include medical or injury details here: we’ll talk those through by phone if needed.</p>
+                  <textarea id={id("notes")} name="notes" rows={3} maxLength={LIMITS.notes} value={values.notes} onChange={onChange} onBlur={onBlur}
+                    aria-describedby={[id("notes-hint"), id("notes-count"), shown.notes && id("notes-error")].filter(Boolean).join(" ")} aria-invalid={shown.notes ? true : undefined} />
+                  <i className="field-line" aria-hidden="true" />
+                  <p className="field-count" id={id("notes-count")}>{values.notes.length} of {LIMITS.notes} characters</p>
+                  {shown.notes && <p className="field-error" id={id("notes-error")}><span className="sr-only">Error: </span>{shown.notes}</p>}
+                </div>
+                <div className="honey" aria-hidden="true">
+                  <label htmlFor={id("honey")}>Leave this empty</label>
+                  <input id={id("honey")} type="text" name="_honey" tabIndex={-1} autoComplete="off" />
+                </div>
+              </div>
+
+              <p className="consent" id={id("privacy")}>
+                We use these details only to deal with your enquiry or claim. Your message is sent by email through FormSubmit, a third-party form service. Read our <a href={page("privacy/")}>privacy notice</a>.
+              </p>
+
+              {status === "duplicate" && (
+                <div className="form-notice" role="alert">
+                  <p>You already sent these details a few minutes ago{reference ? ` (reference ${reference})` : ""}. There’s no need to send them again: we’ll be in touch.</p>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void send(true)}>Send them again anyway</button>
+                </div>
+              )}
+
+              {status === "error" && failure && (
+                <div className="form-error" role="alert">
+                  <p><strong>Your details have not been sent.</strong> {FAILURE_TEXT[failure]} Everything you typed is still here.</p>
+                  <p>Please try again, call <a href={office.href}>{office.display}</a>, or <a href={mailtoFallback(BUSINESS.email, normalise(values), reference || "website")}>email these details to us</a>.</p>
+                </div>
+              )}
+
+              <div className="form-foot">
+                <button className="btn btn-solid btn-wide" type="submit" aria-disabled={status === "sending" || undefined} data-state={status}>
+                  {status === "sending" ? <>Sending<span className="dots" aria-hidden="true" /></> : status === "error" ? <>Try again <span className="arrow" aria-hidden="true">→</span></> : <>Send my details <span className="arrow" aria-hidden="true">→</span></>}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </section>
