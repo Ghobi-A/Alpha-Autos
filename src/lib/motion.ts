@@ -4,7 +4,7 @@
  * from the footer toggle, remembered in localStorage. The inline head script
  * applies the same rule before first paint, so CSS can key off html[data-reduced].
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 export type MotionPref = "system" | "full" | "reduced";
 const KEY = "alphas-motion";
@@ -54,12 +54,9 @@ function subscribe(listener: () => void) {
 /** Reduced motion as React state (false on the server and during hydration). */
 export const useReduced = () => useSyncExternalStore(subscribe, isReduced, () => false);
 
+const noSubscribe = () => () => {};
 /** False during prerender and hydration, true once React owns the page. */
-export function useHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
-  return hydrated;
-}
+export const useHydrated = (): boolean => useSyncExternalStore(noSubscribe, () => true, () => false);
 
 const media = (query: string) => (notify: () => void) => {
   const m = window.matchMedia(query);

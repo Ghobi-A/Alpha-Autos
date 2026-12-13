@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
+import { useLinks } from "../lib/routes";
 import Words from "./Words";
 
-const JOBS = [
+export const JOBS = [
   { src: "bmw-m5-damage", w: 800, h: 600, tag: "Damage in", title: "BMW M5", note: "Rear quarter and bumper impact" },
   { src: "mercedes-front-damage", w: 430, h: 330, tag: "Damage in", title: "Mercedes A-Class", note: "Front bumper and wing damage" },
   { src: "audi-tt-damage", w: 680, h: 510, tag: "Damage in", title: "Audi TT", note: "Side impact across both doors and the sill" },
@@ -16,25 +17,32 @@ const JOBS = [
   { src: "skoda-mot", w: 382, h: 510, tag: "MOT & mechanical", title: "Skoda Octavia", note: "On the ramp for its MOT" },
 ];
 
-/** Pinned horizontal reel on desktop (GSAP drives it from Choreography);
- *  a native swipeable row on phones and with motion off. */
+/** Pinned horizontal reel on wide screens (GSAP, in Choreography); a native swipeable,
+ *  arrow-key-scrollable row on phones and with motion off. A skip link lets keyboard
+ *  and screen-reader users pass the whole reel in one step. */
 export default function Gallery() {
+  const { asset } = useLinks();
   const reel = useRef<HTMLDivElement>(null);
 
-  // Native sideways scrolling (phones, motion off) keeps the counter and bar in step.
+  // Native sideways scrolling keeps the counter and bar in step (rAF-throttled).
   useEffect(() => {
     const el = reel.current;
     if (!el) return;
+    let frame = 0;
     const onScroll = () => {
-      const max = el.scrollWidth - el.clientWidth;
-      const progress = max > 0 ? el.scrollLeft / max : 0;
-      const bar = document.querySelector<HTMLElement>("[data-reel-progress]");
-      const index = document.querySelector<HTMLElement>("[data-reel-index]");
-      if (bar) bar.style.transform = `scaleX(${progress})`;
-      if (index) index.textContent = String(Math.round(progress * (JOBS.length - 1)) + 1).padStart(2, "0");
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const max = el.scrollWidth - el.clientWidth;
+        const progress = max > 0 ? el.scrollLeft / max : 0;
+        const bar = el.parentElement?.querySelector<HTMLElement>("[data-reel-progress]");
+        const index = el.parentElement?.querySelector<HTMLElement>("[data-reel-index]");
+        if (bar) bar.style.transform = `scaleX(${progress})`;
+        if (index) index.textContent = String(Math.round(progress * (JOBS.length - 1)) + 1).padStart(2, "0");
+      });
     };
     el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
+    return () => { el.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
   }, []);
 
   return (
@@ -50,12 +58,16 @@ export default function Gallery() {
             <span className="reel-bar"><span data-reel-progress /></span>
           </div>
         </div>
-        <div ref={reel} className="reel" tabIndex={0} aria-label="Workshop photos, scroll sideways">
-          <ol className="reel-track" data-reel-track>
-            {JOBS.map((j, i) => (
+        <a className="skip-inline" href="#after-work">Skip the photo reel</a>
+        {/* Focusable so keyboard users can scroll it (WCAG 2.1.1; axe scrollable-region-focusable). */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+        <div ref={reel} className="reel" tabIndex={0} role="region" aria-label="Workshop photos" aria-describedby="reel-help">
+          <p id="reel-help" className="sr-only">{JOBS.length} photos. Use the left and right arrow keys to move through them.</p>
+          <ul className="reel-track" data-reel-track>
+            {JOBS.map((j) => (
               <li key={j.src} className="job" data-job style={{ ["--ar" as string]: `${j.w} / ${j.h}` }}>
                 <figure>
-                  <div className="job-frame"><img src={`./img/${j.src}.webp`} alt={`${j.title}: ${j.note.toLowerCase()}`} width={j.w} height={j.h} loading={i < 3 ? "eager" : "lazy"} decoding="async" /></div>
+                  <div className="job-frame"><img src={asset(`img/${j.src}.webp`)} alt={`${j.title}: ${j.note.toLowerCase()}`} width={j.w} height={j.h} loading="lazy" decoding="async" /></div>
                   <figcaption>
                     <span className={`job-tag${j.tag === "Damage in" ? " is-before" : ""}`}>{j.tag}</span>
                     <strong>{j.title}</strong>
@@ -68,7 +80,7 @@ export default function Gallery() {
               <p>Your car next?</p>
               <a className="btn btn-solid" href="#claim">Start a claim <span className="arrow" aria-hidden="true">→</span></a>
             </li>
-          </ol>
+          </ul>
         </div>
       </div>
     </section>

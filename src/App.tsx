@@ -1,36 +1,37 @@
 import "./styles.css";
 import Choreography from "./components/Choreography";
-import Claims from "./components/Claims";
-import ClaimForm from "./components/ClaimForm";
 import Contact from "./components/Contact";
-import Gallery from "./components/Gallery";
 import Header from "./components/Header";
-import Hero from "./components/Hero";
-import Marquee from "./components/Marquee";
-import Reports from "./components/Reports";
-import Review from "./components/Review";
-import Services from "./components/Services";
 import SmoothScroll from "./components/SmoothScroll";
-import Statement from "./components/Statement";
+import { servicePage } from "./content/services";
+import Home from "./pages/Home";
+import Privacy from "./pages/Privacy";
+import ServicePage from "./pages/ServicePage";
+import { NotFound, Thanks } from "./pages/Simple";
+import { PlaceContext, type Place } from "./lib/routes";
 
-export default function App() {
+function Page({ place }: { place: Place }) {
+  const { id } = place.route;
+  if (id === "home") return <Home />;
+  if (id === "privacy") return <Privacy />;
+  if (id === "thanks") return <Thanks />;
+  if (id === "not-found") return <NotFound />;
+  const content = servicePage(id);
+  return content ? <ServicePage content={content} /> : <NotFound />;
+}
+
+export default function App({ place }: { place: Place }) {
+  const home = place.route.id === "home";
   return (
-    <SmoothScroll>
-      <a className="skip-link" href="#claim">Skip to the claim form</a>
+    <PlaceContext.Provider value={place}>
+      <a className="skip-link" href="#main">Skip to main content</a>
       <Header />
-      <main id="top">
-        <Hero />
-        <Marquee />
-        <Services />
-        <Statement />
-        <Claims />
-        <Reports />
-        <Gallery />
-        <Review />
-        <ClaimForm />
+      <main id="main" tabIndex={-1} className={home ? "is-home" : "is-page"}>
+        <Page place={place} />
       </main>
       <Contact />
+      <SmoothScroll />
       <Choreography />
-    </SmoothScroll>
+    </PlaceContext.Provider>
   );
 }
