@@ -42,10 +42,10 @@ export default function Reports() {
           </div>
           <div className="reports-head">
             <p className="eyebrow eyebrow-light">Vehicle assessor</p>
-            <h2 id="reports-title" className="section-title" data-words><Words text="Engineer’s reports on the Audatex platform." /></h2>
-            <p className="reports-lede">Damage inspections and itemised, insurance-ready repair estimates, built on the industry-standard Audatex system, for accident claims, garages and private clients.</p>
+            <h2 id="reports-title" className="section-title" data-words><Words text="Professional engineer’s reports — £120." /></h2>
+            <p className="reports-lede">For garages and private customers: submit vehicle photographs and contact details for a professional Audatex engineer’s report within 24 hours.</p>
             <div className="reports-actions">
-              <a className="btn btn-solid" href="#claim" data-enquiry="engineers-report">Book an inspection <span className="arrow" aria-hidden="true">→</span></a>
+              <a className="btn btn-solid" href={page("engineers-reports/#claim")}>Request a report <span className="arrow" aria-hidden="true">→</span></a>
               <a className="link-light" href={page("engineers-reports/")}>About our reports <span aria-hidden="true">→</span></a>
             </div>
           </div>
