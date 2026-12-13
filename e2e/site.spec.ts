@@ -199,6 +199,9 @@ test.describe("motion", () => {
 test("the workshop reel can be reached and moved with the keyboard", async ({ page }) => {
   await page.goto("");
   const reel = page.getByRole("region", { name: "Workshop photos" });
+  // On wide screens the pin is set up after GSAP loads; wait for it before driving it.
+  if (!isMobile(page)) await page.locator("[data-reel].is-pinned").waitFor();
+  await reel.scrollIntoViewIfNeeded();
   await reel.focus();
   await expect(reel).toBeFocused();
   if (isMobile(page)) {
