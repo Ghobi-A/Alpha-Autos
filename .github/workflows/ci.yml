@@ -1,7 +1,7 @@
 name: CI
 
 # Quality gates for every pull request and every push to main.
-# Nothing here deploys; see deploy-pages.yml.
+# Nothing here deploys; production deployments are managed by Vercel.
 
 on:
   pull_request:
