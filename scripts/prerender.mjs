@@ -28,7 +28,7 @@ const fonts = ["montserrat-latin-wght-normal", "inter-tight-latin-wght-normal"]
 // allowed by hash only; JSON-LD is data, not script, so CSP doesn't apply to it.
 const inlineScripts = [...template.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const hashes = inlineScripts.map((s) => `'sha256-${createHash("sha256").update(s).digest("base64")}'`);
-const formOrigin = "https://formsubmit.co";
+const formOrigin = "";
 const csp = [
   "default-src 'self'",
   `script-src 'self' ${hashes.join(" ")}`.trim(),
