@@ -55,11 +55,8 @@ export const BUSINESS = {
 
 /** FormSubmit form ID: the inbox address, or the random alias FormSubmit issues after activation
  *  (recommended, so the address is not in the page source). Override with VITE_FORMSUBMIT_ID. */
-const FORM_ID = env.VITE_FORMSUBMIT_ID || BUSINESS.email;
-/** JavaScript submissions (AJAX, JSON response). */
-export const FORM_ENDPOINT = env.VITE_FORM_ENDPOINT || `https://formsubmit.co/ajax/${FORM_ID}`;
-/** No-JavaScript fallback: a normal HTML POST, FormSubmit then redirects to /thanks/. */
-export const FORM_ACTION = env.VITE_FORM_ACTION || `https://formsubmit.co/${FORM_ID}`;
+export const FORM_ENDPOINT = env.VITE_FORM_ENDPOINT || "/api/claim";
+export const FORM_ACTION = env.VITE_FORM_ACTION || "/api/claim";
 
 export type ServiceId = "claims" | "bodywork" | "mechanical" | "mot" | "diagnostics" | "recovery" | "reports";
 
