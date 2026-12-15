@@ -1,7 +1,7 @@
 /*
  * Privacy notice for the website's enquiry form.
  *
- * Written from how the site actually works (FormSubmit -> Gmail inbox, no cookies,
+ * Written from how the site actually works (Resend -> Gmail inbox, no cookies,
  * no analytics). Items the business must confirm before launch are listed in
  * docs/OWNER-DECISIONS.md; nothing here invents a retention period, a company
  * number, a registration or a safeguard. Have it reviewed before relying on it.
@@ -51,7 +51,7 @@ export default function Privacy() {
 
         <h2>Who handles it for us</h2>
         <ul>
-          <li><strong>FormSubmit</strong> (formsubmit.co), the form service that receives what you type into the form and forwards it to us by email.</li>
+          <li><strong>Resend</strong> (resend.com), the email delivery service that processes your enquiry and forwards it to us by email.</li>
           <li><strong>Google</strong>, which provides our email inbox (Gmail).</li>
           <li>Where it’s needed to deal with your claim or repair: the insurers and assessors involved, and any recovery or replacement vehicle provider we use for your claim.</li>
         </ul>
