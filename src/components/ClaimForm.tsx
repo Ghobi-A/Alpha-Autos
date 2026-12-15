@@ -1,9 +1,9 @@
 /*
  * Claim and enquiry form.
  *
- * With JavaScript: validated here, posted as JSON to FormSubmit, and only shown
- * as sent when FormSubmit's response body confirms it (see lib/claim.ts).
- * Without JavaScript: a normal HTML POST to FormSubmit, which shows its own
+ * With JavaScript: validated here, posted as JSON to the email service, and only shown
+ * as sent when the email service's response body confirms it (see lib/claim.ts).
+ * Without JavaScript: a normal HTML POST to the email service, which shows its own
  * spam check and then redirects to /thanks/. Customer data never ends up in a URL.
  */
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -270,7 +270,7 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
               </div>
 
               <p className="consent" id={id("privacy")}>
-                We use these details only to deal with your enquiry or claim. Your message is sent by email through FormSubmit, a third-party form service. Read our <a href={page("privacy/")}>privacy notice</a>.
+                We use these details only to deal with your enquiry or claim. Your message is sent by email through Resend, a third-party email delivery service. Read our <a href={page("privacy/")}>privacy notice</a>.
               </p>
 
               {status === "duplicate" && (
