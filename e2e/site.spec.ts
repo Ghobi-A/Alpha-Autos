@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /*
  * Smoke and regression tests against the production build.
- * Every request to FormSubmit is intercepted: these tests never send a real enquiry.
+ * Every request to the claim API is intercepted: these tests never send a real enquiry.
  */
 
 const PAGES = ["", "accident-claims/", "accident-repairs/", "mechanical-repairs/", "mot/", "engineers-reports/", "privacy/", "thanks/"];
@@ -30,7 +30,7 @@ function watch(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   // Belt and braces: nothing may reach the real form service from a test.
-  await page.route("https://formsubmit.co/**", (route) => route.abort());
+  await page.route("**/api/claim", (route) => route.abort());
 });
 
 test.describe("every page", () => {
@@ -108,7 +108,7 @@ test("mobile menu traps focus and closes with Escape", async ({ page }) => {
   await expect(toggle).toBeFocused();
 });
 
-test.describe("claim form (FormSubmit mocked)", () => {
+test.describe("claim form (the claim API mocked)", () => {
   async function fill(page: Page) {
     await page.goto("mot/");
     const form = page.locator("form.claim-form");
@@ -119,11 +119,11 @@ test.describe("claim form (FormSubmit mocked)", () => {
     return form;
   }
 
-  test("shows the thank-you only when FormSubmit confirms", async ({ page }) => {
+  test("shows the thank-you only when the claim API confirms", async ({ page }) => {
     let posted: Record<string, string> | null = null;
-    await page.route("https://formsubmit.co/ajax/**", async (route) => {
+    await page.route("**/api/claim", async (route) => {
       posted = route.request().postDataJSON();
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: "true" }) });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true }) });
     });
     const form = await fill(page);
     await form.getByRole("button", { name: /send my details/i }).click();
@@ -131,27 +131,27 @@ test.describe("claim form (FormSubmit mocked)", () => {
     expect(posted).toMatchObject({ "Enquiry type": "MOT", "Vehicle registration": "AB12 CDE" });
   });
 
-  test("tells the customer nothing was sent when FormSubmit answers 200 with success false", async ({ page }) => {
-    await page.route("https://formsubmit.co/ajax/**", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: "false", message: "This form needs Activation." }) }));
+  test("tells the customer delivery is unconfirmed when the claim API answers 200 with success false", async ({ page }) => {
+    await page.route("**/api/claim", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: false }) }));
     const form = await fill(page);
     await form.getByRole("button", { name: /send my details/i }).click();
-    await expect(page.getByRole("alert")).toContainText("Your details have not been sent");
+    await expect(page.getByRole("alert")).toContainText("Delivery has not been confirmed");
     await expect(page.getByText(/have been sent/i)).toHaveCount(0);
     await expect(form.getByLabel("Full name")).toHaveValue("Test Customer");
   });
 
-  test("tells the customer nothing was sent when FormSubmit is down", async ({ page }) => {
-    await page.route("https://formsubmit.co/ajax/**", (route) => route.fulfill({ status: 502, body: "Bad gateway" }));
+  test("tells the customer delivery is unconfirmed when the claim API is down", async ({ page }) => {
+    await page.route("**/api/claim", (route) => route.fulfill({ status: 502, body: "Bad gateway" }));
     const form = await fill(page);
     await form.getByRole("button", { name: /send my details/i }).click();
-    await expect(page.getByRole("alert")).toContainText("Your details have not been sent");
+    await expect(page.getByRole("alert")).toContainText("Delivery has not been confirmed");
     await expect(form.getByRole("button", { name: /try again/i })).toBeVisible();
   });
 
   test("validates before sending", async ({ page }) => {
     let calls = 0;
-    await page.route("https://formsubmit.co/ajax/**", (route) => { calls++; return route.abort(); });
+    await page.route("**/api/claim", (route) => { calls++; return route.abort(); });
     await page.goto("");
     await page.locator("form.claim-form").getByRole("button", { name: /send my details/i }).click();
     const summary = page.locator(".error-summary");
@@ -226,7 +226,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByText("From the accident to the repair")).toBeVisible();
     const form = page.locator("form.claim-form");
     await expect(form).toHaveAttribute("method", "POST");
-    await expect(form).toHaveAttribute("action", /^https:\/\/formsubmit\.co\//);
+    await expect(form).toHaveAttribute("action", "/api/claim");
     // Accident questions are shown (they can't be toggled without JavaScript).
     await expect(form.getByLabel("Accident date")).toBeVisible();
     await page.goto("accident-claims/");

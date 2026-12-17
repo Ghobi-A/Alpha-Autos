@@ -53,10 +53,9 @@ export const BUSINESS = {
   },
 };
 
-/** FormSubmit form ID: the inbox address, or the random alias FormSubmit issues after activation
- *  (recommended, so the address is not in the page source). Override with VITE_FORMSUBMIT_ID. */
-export const FORM_ENDPOINT = env.VITE_FORM_ENDPOINT || "/api/claim";
-export const FORM_ACTION = env.VITE_FORM_ACTION || "/api/claim";
+/** Both enhanced and native forms use the Vercel handler. */
+export const FORM_ENDPOINT = "/api/claim";
+export const FORM_ACTION = FORM_ENDPOINT;
 
 export type ServiceId = "claims" | "bodywork" | "mechanical" | "mot" | "diagnostics" | "recovery" | "reports";
 
