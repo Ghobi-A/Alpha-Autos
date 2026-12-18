@@ -18,5 +18,5 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     },
   },
-  { files: ["scripts/**/*.mjs", "*.config.{js,ts}", "e2e/**/*.ts"], languageOptions: { globals: { ...globals.node } } },
+  { files: ["api/**/*.js", "scripts/**/*.mjs", "*.config.{js,ts}", "e2e/**/*.ts"], languageOptions: { globals: { ...globals.node } } },
 );

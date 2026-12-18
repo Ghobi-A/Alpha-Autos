@@ -133,9 +133,9 @@ describe("submitClaim", () => {
   });
   it("posts JSON without cookies", async () => {
     const fetchImpl = json({ success: "true" });
-    await submitClaim("https://formsubmit.example/ajax/id", payload, { fetchImpl });
+    await submitClaim("/api/claim", payload, { fetchImpl });
     const [url, init] = fetchImpl.mock.calls[0];
-    expect(url).toBe("https://formsubmit.example/ajax/id");
+    expect(url).toBe("/api/claim");
     expect(init).toMatchObject({ method: "POST", credentials: "omit", body: JSON.stringify(payload) });
   });
 });

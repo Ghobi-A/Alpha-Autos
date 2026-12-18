@@ -5,12 +5,12 @@ repairs and bodywork, mechanical repairs and diagnostics, MOT, and Audatex engin
 
 Vite + React 19, prerendered to static HTML for every page and hydrated in the browser. Motion
 (GSAP ScrollTrigger, Lenis, a small WebGL field) loads after first paint, is skipped under
-reduced motion, and never hides content from people or crawlers. Hosted on GitHub Pages.
+reduced motion, and never hides content from people or crawlers. Hosted on Vercel from main.
 
-- **Live (current):** https://ghobi-a.github.io/Alpha-Autos/
+- **Live** https://alphasautos.co.uk/
 - **Audit, results and evidence:** [`docs/AUDIT.md`](docs/AUDIT.md)
 - **What the owner needs to confirm or decide:** [`docs/OWNER-DECISIONS.md`](docs/OWNER-DECISIONS.md)
-- **Deployment and GitHub settings:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
+- **Legacy GitHub Pages instructions:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)
 - **Search, local SEO and AI crawlers:** [`docs/SEO.md`](docs/SEO.md)
 
 ## Commands
@@ -28,7 +28,7 @@ npm run check        # all of the above, Playwright in Chromium only
 
 End-to-end tests need Playwright browsers: `npx playwright install chromium` (CI also runs
 Firefox and WebKit). Tests never contact the real form service; every request to
-`formsubmit.co` is mocked or blocked.
+`/api/claim` is mocked or blocked.
 
 ## Where things live
 
@@ -49,17 +49,12 @@ Firefox and WebKit). Tests never contact the real form service; every request to
 
 ## The claim form
 
-Enquiries go to the business inbox through [FormSubmit](https://formsubmit.co).
+Production is the Vercel deployment of main. Start work from main even if the repository selector opens a legacy branch.
+Both the JSON form and native browser POST go to /api/claim. Keep RESEND_API_KEY in the server environment only.
+The handler checks for a Resend ID before returning success or redirecting to /thanks/. A static file server alone cannot deliver mail.
 
-- With JavaScript, the form validates, sends JSON and shows "sent" **only when FormSubmit's
-  response confirms it** (`success: "true"`). Any other outcome (rejected, server error, timeout,
-  offline) tells the customer plainly that nothing was sent, keeps what they typed, and offers the
-  phone number and an email fallback.
-- Without JavaScript it is an ordinary form post; FormSubmit shows its own check and redirects to
-  `/thanks/`.
-- **Before launch the owner must activate FormSubmit and confirm the response format**
-  (OWNER-DECISIONS 2.1–2.3). To change provider, set `VITE_FORM_ENDPOINT` / `VITE_FORM_ACTION`
-  and adapt `submitClaim` in `src/lib/claim.ts`.
+The form retains its attempt reference on uncertain outcomes. The server hashes the ordered email fields, including that reference, for Resend’s 24-hour idempotency window. Identical native submissions without a reference also coalesce within that window. A changed payload or an intentional second enquiry has a distinct identity.
+Provider acceptance and inbox receipt are separate. Review delivery or bounce events in Resend when investigating a missing enquiry. Do not log the submitted fields.
 
 ## Changing content safely
 

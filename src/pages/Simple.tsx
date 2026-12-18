@@ -1,7 +1,7 @@
 import { BUSINESS } from "../lib/business";
 import { useLinks } from "../lib/routes";
 
-/** /thanks/: where FormSubmit sends people after a no-JavaScript submission. */
+/** /thanks/: where the claim handler sends people after a no-JavaScript submission. */
 export function Thanks() {
   const { page } = useLinks();
   const [office, mobile] = BUSINESS.phones;

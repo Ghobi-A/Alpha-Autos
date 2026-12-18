@@ -1,11 +1,7 @@
 /*
  * Claim / enquiry form logic, kept free of React so it can be unit-tested.
  *
- * Submission semantics: a claim counts as sent ONLY when the provider answers
- * with a JSON body that explicitly reports success. An HTTP 200 alone is not
- * enough: FormSubmit answers 200 with `success: "false"` when, for example, the
- * form has not been activated yet, and the customer must never be told their
- * claim arrived when it did not.
+ * Require explicit acknowledgement from our claim handler.
  */
 
 export const ENQUIRY_TYPES = [
@@ -161,14 +157,12 @@ export function fingerprint(data: ClaimFields): string {
 
 const typeLabel = (type: string) => ENQUIRY_TYPES.find((t) => t.value === type)?.label ?? "Enquiry";
 
-/** The JSON FormSubmit receives. Labels become the rows of the email. */
+/** The claim API payload. Labels become the rows of the email. */
 export function buildPayload(data: ClaimFields, reference: string, page: string): Record<string, string> {
   const accident = isAccident(data.enquiry_type);
   const reg = formatReg(data.car_reg);
   const payload: Record<string, string> = {
     _subject: `${typeLabel(data.enquiry_type)}: ${data.full_name} (${reg}) [${reference}]`,
-    _template: "table",
-    _captcha: "false",
     Reference: reference,
     "Enquiry type": typeLabel(data.enquiry_type),
     "Full name": data.full_name,

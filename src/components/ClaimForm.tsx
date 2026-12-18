@@ -3,8 +3,7 @@
  *
  * With JavaScript: validated here, posted as JSON to the email service, and only shown
  * as sent when the email service's response body confirms it (see lib/claim.ts).
- * Without JavaScript: a normal HTML POST to the email service, which shows its own
- * spam check and then redirects to /thanks/. Customer data never ends up in a URL.
+ * Without JavaScript: a normal HTML POST to our server, which redirects to /thanks/. Customer data never ends up in a URL.
  */
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { BUSINESS, FORM_ACTION, FORM_ENDPOINT } from "../lib/business";
@@ -15,7 +14,6 @@ import {
 } from "../lib/claim";
 import { useHydrated } from "../lib/motion";
 import { useLinks } from "../lib/routes";
-import { absolute } from "../lib/site";
 import { reportPaymentUrl } from "../lib/reportPayment";
 
 type Status = "idle" | "sending" | "sent" | "error" | "duplicate";
@@ -41,8 +39,8 @@ const ORDER: FieldName[] = ["enquiry_type", "full_name", "phone", "email", "car_
 const FAILURE_TEXT: Record<SubmitFailure, string> = {
   timeout: "This took too long and we can’t be sure your details arrived.",
   network: "We couldn’t connect to send your details. Check your connection.",
-  http: "Our form service didn’t accept your details just now.",
-  rejected: "Our form service didn’t accept your details just now.",
+  http: "Please try again or call us.",
+  rejected: "Please try again or call us.",
   "invalid-response": "We couldn’t confirm that your details arrived.",
 };
 
@@ -63,6 +61,7 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
   const [failure, setFailure] = useState<SubmitFailure | null>(null);
   const [reference, setReference] = useState("");
   const sending = useRef(false);
+  const attempt = useRef<{ fields: string; reference: string } | null>(null);
   const startedAt = useRef(0);
   const summaryRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
@@ -136,7 +135,10 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
     }
 
     sending.current = true;
-    const ref = makeReference();
+    const fields = JSON.stringify(data);
+    const ref = !force && attempt.current?.fields === fields
+      ? attempt.current.reference : makeReference();
+    attempt.current = { fields, reference: ref };
     setReference(ref);
     setStatus("sending");
     setFailure(null);
@@ -144,15 +146,15 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
     // autofills that fast just waits a little longer on "Sending…"; nothing is rejected.
     const wait = MIN_FILL_MS - (Date.now() - startedAt.current);
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    const result = await submitClaim(FORM_ENDPOINT, buildPayload(data, ref, window.location.href));
+    const result = await submitClaim(FORM_ENDPOINT, buildPayload(data, ref, window.location.origin + window.location.pathname));
     sending.current = false;
     if (result.ok) {
+      attempt.current = null;
       try { sessionStorage.setItem(LAST_KEY, JSON.stringify({ fp, ref, at: Date.now() })); } catch { /* private mode */ }
       setStatus("sent");
       return;
     }
-    // Keep everything the customer typed; tell them plainly it did not go.
-    console.warn("Claim form not sent:", result.reason, result.detail ?? "");
+    // A timeout can occur after acceptance. Keep the same reference for retry.
     setFailure(result.reason);
     setStatus("error");
   }
@@ -236,11 +238,6 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
               ref={formRef} className="claim-form" onSubmit={onSubmit} noValidate={hydrated}
               action={FORM_ACTION} method="POST" acceptCharset="UTF-8" aria-describedby={id("privacy")}
             >
-              {/* Used only by the no-JavaScript fallback; the JavaScript path sends its own subject. */}
-              <input type="hidden" name="_next" value={absolute("thanks/")} />
-              <input type="hidden" name="_subject" value="New enquiry from the Alphas Auto website" />
-              <input type="hidden" name="_template" value="table" />
-
               {summary.length > 0 && (
                 <div ref={summaryRef} className="error-summary" tabIndex={-1} role="alert" aria-labelledby={id("summary-title")}>
                   <h3 id={id("summary-title")}>Please check {summary.length === 1 ? "this detail" : `these ${summary.length} details`}</h3>
@@ -298,7 +295,7 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
 
               {status === "error" && failure && (
                 <div className="form-error" role="alert">
-                  <p><strong>Your details have not been sent.</strong> {FAILURE_TEXT[failure]} Everything you typed is still here.</p>
+                  <p><strong>Delivery has not been confirmed.</strong> {FAILURE_TEXT[failure]} Everything you typed is still here.</p>
                   <p>Please try again, call <a href={office.href}>{office.display}</a>, or <a href={mailtoFallback(BUSINESS.email, normalise(values), reference || "website")}>email these details to us</a>.</p>
                 </div>
               )}
