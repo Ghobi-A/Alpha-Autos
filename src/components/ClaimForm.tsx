@@ -16,6 +16,7 @@ import {
 import { useHydrated } from "../lib/motion";
 import { useLinks } from "../lib/routes";
 import { absolute } from "../lib/site";
+import { reportPaymentUrl } from "../lib/reportPayment";
 
 type Status = "idle" | "sending" | "sent" | "error" | "duplicate";
 const LAST_KEY = "alphas-last-claim";
@@ -69,6 +70,7 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
 
   const id = (name: string) => `${uid}-${name}`;
   const accident = isAccident(values.enquiry_type);
+  const paymentUrl = values.enquiry_type === "engineers-report" ? reportPaymentUrl(reference) : null;
 
   // Date limits depend on the visitor's clock, so they are set after hydration (never prerendered).
   const today = hydrated ? isoDate(new Date()) : null;
@@ -213,8 +215,21 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
               <svg viewBox="0 0 52 52" className="check" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15 27l7 7 15-16" /></svg>
               <h3 ref={doneRef} tabIndex={-1}>Thank you, your details have been sent.</h3>
               {reference && <p className="claim-ref">Your reference: <strong>{reference}</strong></p>}
-              <p>We’ll call you back as soon as we can. If it’s urgent, call <a href={office.href}>{office.display}</a> or <a href={mobile.href}>{mobile.display}</a>{reference ? " and quote your reference" : ""}.</p>
-              <button type="button" className="btn btn-ghost" onClick={reset}>Send another enquiry</button>
+              {paymentUrl ? (
+                <>
+                  <p>Your report enquiry has been sent, but payment has not been confirmed. Email your vehicle photographs to <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> with your registration and enquiry reference.</p>
+                  <p>Pay £120 via Stripe’s secure checkout. If you have already paid, please do not pay again.</p>
+                  <div className="form-foot">
+                    <a className="btn btn-solid" href={paymentUrl}>Pay £120 <span className="arrow" aria-hidden="true">→</span></a>
+                    <button type="button" className="btn btn-ghost" onClick={reset}>Send another enquiry</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>We’ll call you back as soon as we can. If it’s urgent, call <a href={office.href}>{office.display}</a> or <a href={mobile.href}>{mobile.display}</a>{reference ? " and quote your reference" : ""}.</p>
+                  <button type="button" className="btn btn-ghost" onClick={reset}>Send another enquiry</button>
+                </>
+              )}
             </div>
           ) : (
             <form
@@ -276,6 +291,7 @@ export default function ClaimForm({ defaultType = "accident-claim", title = "Tel
               {status === "duplicate" && (
                 <div className="form-notice" role="alert">
                   <p>You already sent these details a few minutes ago{reference ? ` (reference ${reference})` : ""}. There’s no need to send them again: we’ll be in touch.</p>
+                  {paymentUrl && <p>If you have not yet paid, <a href={paymentUrl}>continue to the £120 Stripe checkout</a>. If you already paid, please do not pay again.</p>}
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => void send(true)}>Send them again anyway</button>
                 </div>
               )}

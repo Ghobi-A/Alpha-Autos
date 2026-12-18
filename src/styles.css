@@ -359,6 +359,7 @@ html:not([data-reduced]) .hero-slash { animation: intro-slash 1.3s cubic-bezier(
 .claim-ref strong { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .claim-done p { color: var(--ink-2); margin-bottom: 24px; }
 .claim-done a { color: var(--orange-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.claim-done a.btn-solid { color: #fff; text-decoration: none; }
 .check { width: 64px; height: 64px; }
 .check circle { fill: var(--orange-wash); stroke: var(--orange); stroke-width: 2; }
 .check path { fill: none; stroke: var(--orange-ui); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .7s .2s var(--out) forwards; }

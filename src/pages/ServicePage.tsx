@@ -4,10 +4,12 @@ import { ICONS } from "../components/Icons";
 import type { ServicePage as Content } from "../content/services";
 import { BUSINESS } from "../lib/business";
 import { routeById, useLinks } from "../lib/routes";
+import { reportPaymentUrl } from "../lib/reportPayment";
 
 export default function ServicePage({ content: c }: { content: Content }) {
   const { asset, page, section } = useLinks();
   const office = BUSINESS.phones[0];
+  const paymentUrl = c.id === "engineers-reports" ? reportPaymentUrl() : null;
   return (
     <>
       <section className="page-hero" aria-labelledby="page-title">
@@ -95,6 +97,15 @@ export default function ServicePage({ content: c }: { content: Content }) {
         </div>
       </nav>
 
+      {paymentUrl && (
+        <section className="section" aria-labelledby="report-payment-title">
+          <div className="wrap narrow">
+            <h2 id="report-payment-title" className="section-title">Pay for your engineer’s report</h2>
+            <p className="page-lede">£120 once, with no VAT added. Submit your enquiry and email your vehicle photographs first. If you have already sent your details but have not paid, use Stripe’s secure checkout below. Please do not pay twice.</p>
+            <a className="btn btn-solid" href={paymentUrl}>Pay £120 <span className="arrow" aria-hidden="true">→</span></a>
+          </div>
+        </section>
+      )}
       <ClaimForm defaultType={c.enquiry} title={c.formTitle} lede={c.id === "engineers-reports" ? "Submit your contact and vehicle details below, and email your vehicle photographs to " + BUSINESS.email + " with your registration number. Your professional report costs £120, with a 24-hour turnaround." : undefined} />
     </>
   );

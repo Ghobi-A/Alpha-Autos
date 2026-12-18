@@ -1,0 +1,9 @@
+# Engineer's report checkout
+
+This integration is disabled until `VITE_ENGINEERS_REPORT_PAYMENT_LINK` is configured during the Vercel production build. Use the live, reusable HTTPS link from Alpha Autos' Stripe account (not an API key). The £120 GBP payment link is created in Stripe, with a fixed one-time item, no VAT, and a required vehicle registration. Do not use another business's Stripe account.
+
+The existing enquiry is sent before customers can proceed from the success panel. The optional direct checkout on the service page is for people who have already sent their details. Stripe collects card details on its own hosted page. The enquiry reference is passed as a reconciliation identifier, not as proof of payment or authentication.
+
+**Manual fulfillment:** staff must match the vehicle registration/enquiry reference and confirm a successful £120 GBP payment in Stripe Dashboard (not a customer screenshot, email, or checkout redirect) before commencing the report. Review delayed payment statuses, duplicate payments, refunds and disputes there. Enable staff notifications for successful payments. No report is automatically issued and the website never declares that a payment succeeded. For automation, implement a signature-verifying, idempotent Stripe webhook with durable payment records before using it to trigger any report delivery. Never store live secret keys in frontend code.
+
+**Verification:** verify the link's account, amount, currency, active state and no VAT on Stripe; perform a sandbox payment and simulate completed/failed payments before automating fulfillment. No real transaction should be made merely to test a production link. Set the Vercel production variable, deploy, and check the report page's direct link and enquiry success link. If no link is present, the existing enquiry form remains available.

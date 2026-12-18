@@ -8,6 +8,7 @@
  */
 import { BUSINESS } from "../lib/business";
 import { useLinks } from "../lib/routes";
+import { reportPaymentUrl } from "../lib/reportPayment";
 
 export const PRIVACY_UPDATED = "13 December 2026";
 
@@ -20,7 +21,7 @@ export default function Privacy() {
         <nav className="crumbs" aria-label="Breadcrumb"><ol><li><a href={page("")}>Home</a></li><li aria-current="page">Privacy notice</li></ol></nav>
         <h1 id="page-title" className="page-title">Privacy notice</h1>
         <p className="page-lede">How we use the information you send us through this website.</p>
-        <p className="muted">Last updated {PRIVACY_UPDATED}</p>
+        <p className="muted">Last updated {reportPaymentUrl() ? "18 December 2026" : PRIVACY_UPDATED}</p>
 
         <h2>Who we are</h2>
         <p>
@@ -55,6 +56,7 @@ export default function Privacy() {
           <li><strong>Google</strong>, which provides our email inbox (Gmail).</li>
           <li>Where it’s needed to deal with your claim or repair: the insurers and assessors involved, and any recovery or replacement vehicle provider we use for your claim.</li>
         </ul>
+        {reportPaymentUrl() && <p>When you pay for an engineer’s report, Stripe processes your payment and collects the information necessary to complete it, including your vehicle registration and any enquiry reference supplied. We use payment information to match your payment to your report request; this website does not collect card details. See <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer">Stripe’s privacy policy</a>.</p>}
         <p>These services may store or process information outside the UK. If you’d like details of the safeguards that apply, contact us.</p>
 
         <h2>How long we keep it</h2>
